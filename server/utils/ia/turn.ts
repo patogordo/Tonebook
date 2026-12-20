@@ -71,15 +71,42 @@ export function proposalArgsFrom(raw: unknown): Record<string, unknown> | null {
   }
 }
 
+/** Tira as cercas de código que sobraram vazias e as linhas em branco repetidas. */
+const tidy = (text: string) => text.replace(/```[a-z]*\s*```/gi, '').replace(/\n{3,}/g, '\n\n').trim()
+
 /** O primeiro timbre escrito no texto e o texto sem ele (e sem a cerca de código que sobrar vazia). */
 export function proposalInText(text: string) {
   for (const item of jsonIn(text)) {
     const args = proposalArgsFrom(item.value)
     if (!args) continue
-    const rest = `${text.slice(0, item.start)}${text.slice(item.end)}`.replace(/```[a-z]*\s*```/gi, '').replace(/\n{3,}/g, '\n\n').trim()
-    return { args, rest }
+    return { args, rest: tidy(`${text.slice(0, item.start)}${text.slice(item.end)}`) }
   }
   return null
+}
+
+/** Até quantos timbres uma resposta colada traz (uma música tem no máximo 4 partes). */
+const MAX_PASTED = 4
+
+/**
+ * A resposta de outra IA colada na tela: cada timbre escrito nela (um bloco JSON por parte, ou uma lista deles)
+ * passa pela mesma conferência do propor_timbre. Devolve o texto sem os blocos, os timbres certos e os erros.
+ */
+export function pastedAnswer(text: string) {
+  const proposals: IaProposal[] = []
+  const errors: string[] = []
+  let rest = text
+  for (const item of jsonIn(text).toReversed()) {
+    const values = proposalArgsFrom(item.value) ? [item.value] : Array.isArray(item.value) ? item.value : []
+    const list = values.map(proposalArgsFrom).filter(args => args !== null)
+    if (!list.length) continue
+    rest = `${rest.slice(0, item.start)}${rest.slice(item.end)}`
+    for (const args of list.toReversed()) {
+      const outcome = callTool({ tone: null, presetName: null }, 'propor_timbre', args)
+      if (outcome.ok && outcome.proposal) proposals.unshift(outcome.proposal)
+      else if (!outcome.ok) errors.unshift(`${args.parte || args.titulo || 'Timbre'}: ${outcome.error.replace('chame propor_timbre de novo', 'mande o JSON de novo')}`)
+    }
+  }
+  return { text: tidy(rest), proposals: proposals.slice(0, MAX_PASTED), errors }
 }
 
 export interface TurnInput {

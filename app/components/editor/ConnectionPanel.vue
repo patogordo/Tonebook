@@ -1,7 +1,7 @@
 <!--
   Conexão com o pedal: simulador, Web MIDI (USB ou Bluetooth pareado no sistema) ou Bluetooth direto da página.
-  Nada vai para o pedal antes do "Conectar" (ou de achar uma porta chamada NanoCore). Depois de conectado, o painel
-  pode encolher para só a linha de estado.
+  Nada vai para o pedal antes do "Conectar" (ou de achar uma porta chamada NanoCore). Ao conectar um pedal de verdade,
+  o painel encolhe para só a linha de estado (a seta abre de novo).
 -->
 <script setup lang="ts">
 import type { TransportKind } from '~/composables/useNanocore'
@@ -23,6 +23,10 @@ onMounted(() => {
   catch {
     // Sem armazenamento: começa aberto.
   }
+})
+// Ao ligar o pedal de verdade, encolhe para a linha de estado: a coluna lateral fica para o salvar e o vídeo.
+watch(() => connection.value.connected && connection.value.transportKind !== 'simulator', (real) => {
+  if (real) collapsed.value = true
 })
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
@@ -156,9 +160,6 @@ const outputName = computed(() => {
               {{ transportLabel(kind) }}
             </Button>
           </div>
-          <p class="text-xs text-muted-foreground">
-            {{ connection.transportKind === 'bluetooth' ? t('connection.bluetoothHint') : t('connection.pairingHint') }}
-          </p>
         </fieldset>
 
         <p
@@ -240,9 +241,18 @@ const outputName = computed(() => {
             @update:model-value="setChannel(Number($event))"
           />
         </div>
-        <p class="text-xs text-muted-foreground">
-          {{ t('connection.channelHint') }}
-        </p>
+        <!-- Os textos longos de ajuda ficam fechados: a coluna lateral é curta. -->
+        <details class="text-xs text-muted-foreground">
+          <summary class="cursor-pointer select-none hover:text-foreground">
+            {{ t('connection.help') }}
+          </summary>
+          <p class="mt-1.5">
+            {{ connection.transportKind === 'bluetooth' ? t('connection.bluetoothHint') : t('connection.pairingHint') }}
+          </p>
+          <p class="mt-1.5">
+            {{ t('connection.channelHint') }}
+          </p>
+        </details>
       </div>
     </CardContent>
   </Card>

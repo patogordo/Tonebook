@@ -39,13 +39,6 @@ const importPatchMessage = ref('')
 const presetsFile = useTemplateRef<HTMLInputElement>('presetsFile')
 const patchFile = useTemplateRef<HTMLInputElement>('patchFile')
 
-function downloadJson(filename: string, contents: string) {
-  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
 async function readFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]

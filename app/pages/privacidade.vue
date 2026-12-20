@@ -59,6 +59,11 @@ const companyDetails = [
             <td>Execução do serviço que você pediu (art. 7º, V)</td>
           </tr>
           <tr>
+            <td>A resposta de outra IA que você cola no Tonebook (depois de usar "Copiar prompt")</td>
+            <td>Achar e conferir os timbres dela. Passa pelo nosso servidor só para a conferência, não vai a nenhum modelo de IA e não é guardada</td>
+            <td>Execução do serviço que você pediu (art. 7º, V)</td>
+          </tr>
+          <tr>
             <td>Endereço IP, navegador, página pedida, data e hora, nos registros do servidor que hospeda o site; o IP também fica até 10 minutos na memória do servidor para limitar o número de perguntas à IA</td>
             <td>Manter o site no ar, evitar abuso da IA e cumprir a guarda de registros de acesso</td>
             <td>Obrigação legal (art. 7º, II, e art. 15 do Marco Civil da Internet) e legítimo interesse (art. 7º, IX)</td>

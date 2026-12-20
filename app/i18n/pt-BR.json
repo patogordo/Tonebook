@@ -82,6 +82,7 @@
     "autoConnected": "{{name}} encontrado e conectado automaticamente.",
     "bluetoothHint": "Abre o seletor de dispositivos do navegador (só Chrome/Edge/Opera, exige HTTPS ou localhost) e conecta direto ao serviço Bluetooth MIDI do seu pedal — sem parear no sistema. Se ele não aparecer, desligue e ligue o Bluetooth na pedaleira e confira se nada mais (ex.: o app oficial no celular) já está usando a conexão. Já conectado? Selecionar de novo não reabre o seletor — use Desconectar abaixo antes para escolher outro dispositivo.",
     "channel": "Canal",
+    "help": "Como conectar e parear",
     "channelHint": "Precisa ser igual ao Canal MIDI configurado no dispositivo (canal 0 na pedaleira = Omni, qualquer canal funciona).",
     "connectDevice": "Conectar",
     "connectHint": "Escolha o dispositivo certo acima e clique em Conectar — isso também lê o patch que está carregado na pedaleira. Nada é enviado à pedaleira antes de você conectar.",

@@ -51,7 +51,7 @@ async function save() {
         Salvar no pedal
       </CardTitle>
       <CardDescription>
-        Grava o que está na tela (timbre, ordem da cadeia e nome) num preset do pedal e confere lendo a memória.
+        Grava timbre, ordem da cadeia e nome num preset e confere lendo a memória do pedal.
       </CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">

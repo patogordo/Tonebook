@@ -5,7 +5,9 @@ import { ModelUnavailableError, type ModelStep, type StepInput, type StepResult 
 import { conversation } from './prompt'
 import { checkOrigin, rateLimit, readChatRequest } from './request'
 import { callTool } from './tools'
-import { jsonIn, MAX_STEPS, proposalInText, runTurn, sseStream } from './turn'
+import { jsonIn, MAX_STEPS, pastedAnswer, proposalInText, runTurn, sseStream } from './turn'
+import { IA_SKILLS } from '../../../shared/ia'
+import { externalPrompt } from '../../../shared/iaPrompt'
 
 const ctx = { tone: null, presetName: null }
 const goodTone = SONGS.find(song => song.title === 'Come As You Are')!.parts[0]!.tone
@@ -210,5 +212,32 @@ describe('conversation', () => {
     expect(list[3]!.content).toContain('Habilidade escolhida: /ajustar')
     expect(list[3]!.content).toContain('Preset ativo: "CREEP"')
     expect(list[3]!.content).toContain('"tipo":"Fd65Dk"')
+  })
+})
+
+describe('outra IA', () => {
+  it('o prompt para copiar não fala das ferramentas e leva o pedido e o timbre quando a habilidade pede', () => {
+    for (const skill of IA_SKILLS) {
+      const prompt = externalPrompt(`${skill.slash} Creep – Radiohead`, { tone: goodTone, presetName: 'CREEP' })
+      expect(prompt).not.toContain('propor_timbre')
+      expect(prompt).toContain('Pedido: Creep – Radiohead')
+      expect(prompt.includes('Timbre atual do editor')).toBe(Boolean(skill.withTone))
+    }
+    expect(externalPrompt('', { tone: null, presetName: null })).toContain('Escreva aqui a música')
+  })
+
+  it('confere cada timbre da resposta colada e tira os blocos do texto', () => {
+    const good = { titulo: 'Come As You Are', artista: 'Nirvana', parte: 'Riff', timbre: goodTone }
+    const bad = { titulo: 'Come As You Are', parte: 'Solo', timbre: { amp: { typeId: 999 } } }
+    const text = `Riff com chorus.\n\n\`\`\`json\n${JSON.stringify(good)}\n\`\`\`\n\nSolo:\n\`\`\`json\n${JSON.stringify(bad)}\n\`\`\``
+    const answer = pastedAnswer(text)
+    expect(answer.text).toBe('Riff com chorus.\n\nSolo:')
+    expect(answer.proposals).toMatchObject([{ title: 'Come As You Are', part: 'Riff' }])
+    expect(answer.errors).toHaveLength(1)
+    expect(answer.errors[0]).toMatch(/^Solo: /)
+    expect(answer.errors[0]).not.toContain('propor_timbre')
+    // Lista de timbres num bloco só.
+    expect(pastedAnswer(JSON.stringify([good, { ...good, parte: 'Refrão' }])).proposals.map(item => item.part)).toEqual(['Riff', 'Refrão'])
+    expect(pastedAnswer('sem timbre nenhum {"foo": 1}')).toEqual({ text: 'sem timbre nenhum {"foo": 1}', proposals: [], errors: [] })
   })
 })

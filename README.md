@@ -20,7 +20,11 @@ Clarity, Sentry, cabeçalhos de segurança) é o template "landing" dos template
   bloco (`packages/protocol/src/device/savePreset.ts`). Desligar e ligar o pedal não perde mais o preset.
 - **IA** (`/ia`): chat com streaming, anexos e menu "/" (`/musica`, `/ajustar`, `/explicar`, `/ajuda`). A IA consulta o
   catálogo de blocos e propõe um timbre, que o servidor valida antes de mostrar. O cartão da proposta aplica no pedal,
-  guarda nas músicas ou salva num preset. Conversas ficam no navegador; o servidor não guarda nada.
+  guarda nas músicas ou salva num preset. Conversas ficam no navegador; o servidor não guarda nada. "Copiar prompt"
+  leva as mesmas regras e o catálogo para outra IA (ChatGPT, Claude, Gemini…); "Colar resposta" traz os timbres dela,
+  conferidos pelo mesmo validador (`POST /api/ia/colar`, sem modelo).
+- **Backup** (aba Presets): baixa e restaura num JSON tudo o que fica no navegador (presets locais, músicas, conversas,
+  nomes dos presets do pedal e preferências), conferido em `shared/backup.ts`.
 - **Gravar vídeo** tocando, direto no navegador.
 
 ## Rodar
@@ -51,7 +55,8 @@ API compatível com a da OpenAI (chat completions com `stream` e `tools`). Padr�
 gratuitos, em ordem de preferência, pulando para o próximo quando um falha. Variáveis em `.env.example`:
 `AI_API_KEY`, `AI_BASE_URL`, `AI_MODELS`, `AI_VISION_MODELS`. A chave só existe no servidor e é lida quando ele sobe:
 não entra no build nem no navegador. A rota `POST /api/ia/chat` aceita só a própria origem, limita tamanho e
-perguntas por IP e responde por SSE.
+perguntas por IP e responde por SSE. As instruções ficam em `shared/iaPrompt.ts`, que também gera o prompt do "Copiar
+prompt".
 
 ## Deploy
 

@@ -4,8 +4,9 @@
   que guarda no navegador.
 -->
 <script setup lang="ts">
-import { Check, ChevronRight, CircleAlert, Copy, FileText, LoaderCircle, Pencil, RefreshCw, Search, SlidersHorizontal } from 'lucide-vue-next'
-import { IA_LIMITS, IA_SKILLS, titleFrom, type IaEvent, type IaHistoryMessage, type IaSkill, type IaStep } from '#shared/ia'
+import { Check, ChevronRight, CircleAlert, ClipboardPaste, Copy, FileText, LoaderCircle, Pencil, RefreshCw, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { IA_LIMITS, IA_SKILLS, titleFrom, type IaEvent, type IaHistoryMessage, type IaProposal, type IaSkill, type IaStep } from '#shared/ia'
+import { externalPrompt } from '#shared/iaPrompt'
 import { patchToTone } from '#shared/tone'
 import type { ComposerFile } from './Composer.vue'
 
@@ -173,7 +174,9 @@ function saveEdit() {
 }
 function canRegenerate(index: number) {
   const previous = messages.value[index - 1]
-  return previous?.role === 'user' && !previous.files.length && index === lastIndex.value
+  const message = messages.value[index]
+  // Resposta colada de outra IA não se gera de novo aqui (seria a nossa IA respondendo no lugar).
+  return previous?.role === 'user' && !previous.files.length && index === lastIndex.value && message?.role === 'assistant' && message.model !== OTHER_AI
 }
 function regenerate(index: number) {
   const previous = messages.value[index - 1]
@@ -196,6 +199,64 @@ async function copy(message: IaMessage) {
 const toolCount = (steps: IaStep[]) => steps.filter(step => step.kind === 'tool').length
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 const lastIndex = computed(() => messages.value.length - 1)
+
+// --- Outra IA: a pessoa copia o prompt, pergunta onde preferir e cola a resposta, que a rota confere ---
+const OTHER_AI = 'outra IA'
+const editorContext = () => ({ tone: patchToTone(state.patch), presetName: state.activeSlotName || state.pedalName || null })
+const otherNotice = ref('')
+let otherRequest = ''
+function copyPrompt() {
+  otherRequest = draft.value.trim()
+  // Sem await antes: o Safari só deixa copiar dentro do clique.
+  navigator.clipboard.writeText(externalPrompt(otherRequest, editorContext()))
+    .then(() => (otherNotice.value = `Prompt copiado${otherRequest ? ' com o seu pedido' : ''}. Cole no ChatGPT, Claude, Gemini ou na IA que preferir${otherRequest ? '' : ' e escreva a música no fim'}; depois traga a resposta em "Colar resposta".`))
+    .catch(() => (error.value = 'O navegador não deixou copiar o prompt.'))
+}
+
+const pasting = ref(false)
+const pasted = ref('')
+const pasteErrors = ref<string[]>([])
+const pasteBusy = ref(false)
+async function readPasted() {
+  if (pasteBusy.value || !pasted.value.trim()) return
+  pasteBusy.value = true
+  pasteErrors.value = []
+  try {
+    const answer = await $fetch<{ text: string, proposals: IaProposal[], errors: string[] }>('/api/ia/colar', { method: 'POST', body: { text: pasted.value } })
+    pasteErrors.value = answer.errors.length || answer.proposals.length ? answer.errors : ['Não achei nenhum timbre na resposta. Confira se colou a resposta inteira, com o bloco ```json.']
+    if (!answer.proposals.length) return
+    const now = new Date().toISOString()
+    const request = otherRequest || 'Pedido feito em outra IA'
+    if (!id.value) {
+      id.value = uid()
+      title.value = otherRequest ? titleFrom(otherRequest) : `${answer.proposals[0]!.title} (outra IA)`
+    }
+    messages.value.push(
+      { id: uid(), role: 'user', text: request, files: [], at: now },
+      { id: uid(), role: 'assistant', text: answer.text, steps: [], proposals: answer.proposals, model: OTHER_AI, at: now },
+    )
+    persist()
+    stick.value = true
+    scrollDown()
+    if (draft.value.trim() === otherRequest) draft.value = ''
+    otherRequest = ''
+    otherNotice.value = ''
+    if (!answer.errors.length) {
+      pasting.value = false
+      pasted.value = ''
+    }
+  }
+  catch (cause) {
+    pasteErrors.value = [toApiError(cause).message]
+  }
+  finally {
+    pasteBusy.value = false
+  }
+}
+function copyErrors() {
+  navigator.clipboard.writeText(`O Tonebook recusou estes timbres:\n- ${pasteErrors.value.join('\n- ')}\nCorrija exatamente o que foi apontado e mande o JSON de novo.`)
+    .catch(() => (error.value = 'O navegador não deixou copiar. Selecione o texto e copie à mão.'))
+}
 
 // --- Começo da conversa ---
 const EXAMPLES = ['/musica Come As You Are – Nirvana, riff', '/musica Smells Like Teen Spirit – Nirvana, refrão']
@@ -563,9 +624,101 @@ watch(() => props.conversation?.id ?? null, (next) => {
         @send="send"
         @stop="stop"
       />
-      <p class="mt-2 px-1 text-center text-xs text-muted-foreground">
-        A IA pode errar. O timbre é um ponto de partida: ajuste no ouvido.
+      <p
+        v-if="otherNotice"
+        class="mt-2 px-1 text-xs text-foreground"
+        role="status"
+      >
+        {{ otherNotice }}
       </p>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
+        <span class="flex flex-wrap items-center gap-1">
+          Prefere outra IA?
+          <Button
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2 text-xs"
+            @click="copyPrompt"
+          >
+            <Copy aria-hidden="true" />
+            Copiar prompt
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            class="h-7 px-2 text-xs"
+            @click="pasting = true"
+          >
+            <ClipboardPaste aria-hidden="true" />
+            Colar resposta
+          </Button>
+        </span>
+        <span>A IA pode errar. O timbre é um ponto de partida: ajuste no ouvido.</span>
+      </div>
     </div>
+
+    <Dialog v-model:open="pasting">
+      <DialogContent class="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Colar a resposta de outra IA</DialogTitle>
+          <DialogDescription>
+            Cole a resposta inteira. O Tonebook acha os timbres em JSON, confere cada valor e mostra o cartão para enviar ao pedal, guardar ou gravar.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          class="grid gap-3"
+          @submit.prevent="readPasted"
+        >
+          <Label
+            for="ia-pasted"
+            class="sr-only"
+          >Resposta da outra IA</Label>
+          <Textarea
+            id="ia-pasted"
+            v-model="pasted"
+            maxlength="20000"
+            class="max-h-[50dvh] min-h-40 font-mono text-xs"
+            placeholder="Cole aqui a resposta, com o bloco ```json"
+          />
+          <div
+            v-if="pasteErrors.length"
+            class="rounded-lg bg-destructive-soft p-3 text-sm text-destructive"
+            role="alert"
+          >
+            <ul class="list-disc space-y-1 pl-4 break-words whitespace-pre-wrap">
+              <li
+                v-for="item in pasteErrors"
+                :key="item"
+              >
+                {{ item }}
+              </li>
+            </ul>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="mt-2"
+              @click="copyErrors"
+            >
+              <Copy aria-hidden="true" />
+              Copiar os erros para a outra IA
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button
+              type="submit"
+              :disabled="!pasted.trim() || pasteBusy"
+            >
+              <LoaderCircle
+                v-if="pasteBusy"
+                class="animate-spin"
+                aria-hidden="true"
+              />
+              Conferir
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

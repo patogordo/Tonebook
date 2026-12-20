@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { activeParams, findBlock } from '@nanocore/protocol'
 import type { ParamSpec } from '@nanocore/protocol'
 import { toPedalName, type IaProposal } from '../../../shared/ia'
+import { describeTone } from '../../../shared/iaPrompt'
 import { SONGS } from '../../../shared/songs'
 import { checkTone, patchToTone, TONE_BLOCK_IDS, type Tone } from '../../../shared/tone'
 import type { ModelTool } from './model'
@@ -68,10 +69,6 @@ export function coerceTone(raw: unknown): unknown {
   }
   return tone
 }
-
-/** O timbre com o nome de cada tipo, para o modelo ler sem consultar a tabela. */
-export const describeTone = (tone: Tone) => Object.fromEntries(Object.entries(tone).map(([blockId, block]) =>
-  [blockId, { typeId: block!.typeId, tipo: findBlock(blockId).types.find(type => type.id === block!.typeId)?.name, params: block!.params }]))
 
 const paramInfo = (param: ParamSpec) => param.kind === 'enum'
   ? { id: param.id, nome: param.label, opcoes: param.options.map((label, value) => ({ valor: value, nome: label })), padrao: param.default ?? 0 }

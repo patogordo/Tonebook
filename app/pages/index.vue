@@ -33,7 +33,7 @@ const selectedBlock = ref(nanocoreSpec.blocks[0]!.id)
 const showConnectNotice = computed(() => state.connection.transportKind !== 'simulator' && state.connection.ready && !state.connection.connected)
 
 const tabButtons = useTemplateRef<HTMLButtonElement[]>('tabButtons')
-/** Setas (nas duas direções, porque a lista vira grade no celular), Home e End, como pede o padrão de abas da WAI-ARIA. */
+/** Setas, Home e End, como pede o padrão de abas da WAI-ARIA. */
 function onTabKey(event: KeyboardEvent, index: number) {
   const last = tabs.length - 1
   const next = { ArrowRight: index + 1, ArrowDown: index + 1, ArrowLeft: index - 1, ArrowUp: index - 1, Home: 0, End: last }[event.key]
@@ -63,44 +63,45 @@ function onTabKey(event: KeyboardEvent, index: number) {
       <AlertDescription>{{ t('app.noHardwareNotice') }}</AlertDescription>
     </Alert>
 
-    <div class="grid min-w-0 gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-      <aside class="flex min-w-0 flex-col gap-4">
-        <EditorConnectionPanel />
-        <div
-          role="tablist"
-          :aria-label="t('nav.sections')"
-          class="grid grid-cols-2 gap-1 rounded-xl border bg-card p-1.5 sm:grid-cols-3 lg:grid-cols-1"
+    <!--
+      Abas numa linha em cima e, no desktop, uma coluna fixa à direita (conexão, salvar e vídeo) com rolagem própria:
+      o painel não some ao rolar a coluna. No celular, a conexão vem antes das abas e o salvar e o vídeo depois do painel.
+    -->
+    <div class="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div
+        role="tablist"
+        :aria-label="t('nav.sections')"
+        class="order-2 flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 lg:order-none lg:col-span-2 lg:flex-wrap"
+      >
+        <button
+          v-for="(item, index) in tabs"
+          :id="`tab-${item.id}`"
+          ref="tabButtons"
+          :key="item.id"
+          type="button"
+          role="tab"
+          :aria-selected="tab === item.id"
+          :aria-controls="`panel-${item.id}`"
+          :tabindex="tab === item.id ? 0 : -1"
+          class="flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          :class="tab === item.id ? 'bg-brand-soft font-medium text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'"
+          @click="tab = item.id"
+          @keydown="onTabKey($event, index)"
         >
-          <button
-            v-for="(item, index) in tabs"
-            :id="`tab-${item.id}`"
-            ref="tabButtons"
-            :key="item.id"
-            type="button"
-            role="tab"
-            :aria-selected="tab === item.id"
-            :aria-controls="`panel-${item.id}`"
-            :tabindex="tab === item.id ? 0 : -1"
-            class="flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            :class="tab === item.id ? 'bg-brand-soft font-medium text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'"
-            @click="tab = item.id"
-            @keydown="onTabKey($event, index)"
-          >
-            <EditorIcon
-              :name="item.id"
-              :class="tab === item.id && 'text-brand'"
-            />
-            <span class="min-w-0 truncate">{{ item.label }}</span>
-          </button>
-        </div>
-      </aside>
+          <EditorIcon
+            :name="item.id"
+            :class="tab === item.id && 'text-brand'"
+          />
+          {{ item.label }}
+        </button>
+      </div>
 
       <div
         :id="`panel-${tab}`"
         role="tabpanel"
         :aria-labelledby="`tab-${tab}`"
         tabindex="0"
-        class="flex min-w-0 flex-col gap-4 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:row-span-2"
+        class="order-3 flex min-w-0 flex-col gap-4 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:order-none"
       >
         <template v-if="tab === 'chain'">
           <EditorPresetBrowser />
@@ -114,7 +115,10 @@ function onTabKey(event: KeyboardEvent, index: number) {
           v-else-if="tab === 'songs'"
           @adjust="tab = 'chain'"
         />
-        <EditorPresetPanel v-else-if="tab === 'presets'" />
+        <template v-else-if="tab === 'presets'">
+          <EditorBackupCard />
+          <EditorPresetPanel />
+        </template>
         <EditorProfilePanel v-else-if="tab === 'profiles'" />
         <EditorGlobalSettingsPanel v-else-if="tab === 'global'" />
         <EditorCCReferencePanel v-else-if="tab === 'ccref'" />
@@ -124,9 +128,13 @@ function onTabKey(event: KeyboardEvent, index: number) {
       </div>
 
       <!-- Fora das abas: o salvar vale para qualquer uma e a gravação não para ao trocar de aba. -->
-      <div class="flex min-w-0 flex-col gap-4">
-        <EditorSaveToPedalCard />
-        <RecorderCard />
+      <div class="contents lg:sticky lg:top-18 lg:flex lg:max-h-[calc(100dvh-5.5rem)] lg:flex-col lg:gap-4 lg:overflow-y-auto lg:overscroll-contain">
+        <EditorConnectionPanel class="order-1 lg:order-none" />
+        <EditorSaveToPedalCard class="order-4 lg:order-none" />
+        <!-- O RecorderCard tem duas raízes (o cartão e o vídeo da câmera): a ordem fica num invólucro. -->
+        <div class="order-5 lg:order-none">
+          <RecorderCard />
+        </div>
       </div>
     </div>
   </div>
