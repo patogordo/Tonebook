@@ -1,0 +1,14 @@
+/* Cor da marca do Tonebook (o âmbar da logo). O resto da paleta vem de layers/base/app/assets/css/main.css. */
+:root {
+  /* No claro, um âmbar mais escuro para o texto e os botões terem contraste. */
+  --brand: oklch(0.58 0.15 58);
+  --brand-foreground: oklch(0.99 0.01 75);
+  --brand-soft: oklch(0.96 0.04 75);
+  --ok: oklch(0.53 0.13 155);
+}
+.dark {
+  --brand: #f0a43a;
+  --brand-foreground: #1a1205;
+  --brand-soft: oklch(0.3 0.06 65);
+  --ok: #5fc27e;
+}

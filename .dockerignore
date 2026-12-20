@@ -1,0 +1,25 @@
+# Só o que o build precisa. Nada de segredos nem de saídas locais.
+**/node_modules
+.nuxt
+.output
+.data
+.nitro
+.cache
+.vercel
+.git
+.github
+.vscode
+.idea
+.env
+.env.*
+!.env.example
+infra
+**/cdk.out
+playwright-report
+test-results
+.taste-skill
+*.log
+.DS_Store
+Dockerfile
+.dockerignore
+docker-compose.yml

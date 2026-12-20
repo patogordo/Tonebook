@@ -1,0 +1,18 @@
+# O app (raiz) e os pacotes da pedaleira: o protocolo (TypeScript puro, usado pelo app,
+# pela rota da IA e pelo servidor MCP) e o servidor MCP.
+packages:
+  - packages/*
+# pnpm 11
+allowBuilds:
+  # Já vem com binários prontos para cada sistema: não precisa compilar.
+  '@julusian/midi': false
+  '@parcel/watcher': true
+  esbuild: true
+  sharp: true
+  unrs-resolver: false
+  vue-demi: false
+# pnpm 10 (ex.: build na Vercel)
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - esbuild
+  - sharp

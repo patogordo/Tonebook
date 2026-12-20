@@ -1,0 +1,32 @@
+{
+  "name": "@nanocore/mcp",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "MCP server for the Livtra NanoCore and Mosaic: lets an AI assistant read and edit the pedal (patch, effect parameters, chain order, presets, global settings, AMP/FX2 profiles) over USB MIDI, built on @nanocore/protocol.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "nanocore-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@julusian/midi": "^3.8.1",
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@nanocore/protocol": "workspace:*",
+    "@types/node": "^24.19.5",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  }
+}

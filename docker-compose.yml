@@ -1,0 +1,20 @@
+# Tonebook no Docker: `pnpm docker:up` e abra http://localhost:3301.
+# O .env entra no build como secret (as variáveis NUXT_PUBLIC_* ficam no HTML) e no servidor
+# pelo env_file (a chave da IA). Mudou o .env, rode o build de novo.
+name: tonebook
+
+services:
+  web:
+    build:
+      context: .
+      secrets: [env]
+    image: tonebook:local
+    env_file: [.env]
+    ports: ['127.0.0.1:3301:8080']
+    read_only: true
+    tmpfs: [/tmp]
+    restart: unless-stopped
+
+secrets:
+  env:
+    file: .env
